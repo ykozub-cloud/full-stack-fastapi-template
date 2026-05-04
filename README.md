@@ -353,6 +353,7 @@ For more on the design decisions, see:
 - [`docs/adr/001-permission-based-rbac.md`](./docs/adr/001-permission-based-rbac.md)
 - [`docs/adr/002-string-column-not-postgres-enum.md`](./docs/adr/002-string-column-not-postgres-enum.md)
 - [`NOTES.md`](./NOTES.md) — implementation trade-offs and follow-ups
+- [`docs/ai-conversations/`](./docs/ai-conversations/) — cleaned transcripts of the AI tool conversations that produced this PR
 
 ## License
 
