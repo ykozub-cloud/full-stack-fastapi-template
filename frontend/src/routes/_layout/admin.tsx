@@ -8,6 +8,12 @@ import { columns, type UserTableData } from "@/components/Admin/columns"
 import { DataTable } from "@/components/Common/DataTable"
 import PendingUsers from "@/components/Pending/PendingUsers"
 import useAuth from "@/hooks/useAuth"
+import {
+  Authorized,
+  hasPermission,
+  Permission,
+  type Role,
+} from "@/lib/permissions"
 
 function getUsersQueryOptions() {
   return {
@@ -20,10 +26,8 @@ export const Route = createFileRoute("/_layout/admin")({
   component: Admin,
   beforeLoad: async () => {
     const user = await UsersService.readUserMe()
-    if (!user.is_superuser) {
-      throw redirect({
-        to: "/",
-      })
+    if (!hasPermission(user.role as Role | undefined, Permission.USERS_LIST)) {
+      throw redirect({ to: "/forbidden" })
     }
   },
   head: () => ({
@@ -65,7 +69,9 @@ function Admin() {
             Manage user accounts and permissions
           </p>
         </div>
-        <AddUser />
+        <Authorized perm={Permission.USERS_CREATE}>
+          <AddUser />
+        </Authorized>
       </div>
       <UsersTable />
     </div>
