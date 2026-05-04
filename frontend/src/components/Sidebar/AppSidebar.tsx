@@ -1,4 +1,4 @@
-import { Briefcase, Home, Users } from "lucide-react"
+import { BarChart3, Briefcase, Home, Users } from "lucide-react"
 
 import { SidebarAppearance } from "@/components/Common/Appearance"
 import { Logo } from "@/components/Common/Logo"
@@ -9,20 +9,31 @@ import {
   SidebarHeader,
 } from "@/components/ui/sidebar"
 import useAuth from "@/hooks/useAuth"
+import { Permission, usePermissions } from "@/lib/permissions"
 import { type Item, Main } from "./Main"
 import { User } from "./User"
 
-const baseItems: Item[] = [
-  { icon: Home, title: "Dashboard", path: "/" },
-  { icon: Briefcase, title: "Items", path: "/items" },
+type GuardedItem = Item & { perm: Permission | null }
+
+const ALL_ITEMS: GuardedItem[] = [
+  { icon: Home, title: "Dashboard", path: "/", perm: null },
+  { icon: Briefcase, title: "Items", path: "/items", perm: null },
+  {
+    icon: BarChart3,
+    title: "Insights",
+    path: "/insights",
+    perm: Permission.METRICS_VIEW,
+  },
+  { icon: Users, title: "Admin", path: "/admin", perm: Permission.USERS_LIST },
 ]
 
 export function AppSidebar() {
   const { user: currentUser } = useAuth()
+  const { can } = usePermissions()
 
-  const items = currentUser?.is_superuser
-    ? [...baseItems, { icon: Users, title: "Admin", path: "/admin" }]
-    : baseItems
+  const items: Item[] = ALL_ITEMS.filter(
+    (i) => i.perm === null || can(i.perm),
+  ).map(({ perm: _perm, ...item }) => item)
 
   return (
     <Sidebar collapsible="icon">

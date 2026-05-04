@@ -1,2 +1,6 @@
 * text=auto
 *.sh text eol=lf
+
+# Generated frontend files: pin to LF so cross-OS regen does not pollute diffs.
+frontend/src/client/** text eol=lf
+frontend/src/routeTree.gen.ts text eol=lf

@@ -52,6 +52,8 @@ export type PrivateUserCreate = {
     is_verified?: boolean;
 };
 
+export type Role = 'admin' | 'manager' | 'member';
+
 export type Token = {
     access_token: string;
     token_type?: string;
@@ -65,7 +67,7 @@ export type UpdatePassword = {
 export type UserCreate = {
     email: string;
     is_active?: boolean;
-    is_superuser?: boolean;
+    role?: Role;
     full_name?: (string | null);
     password: string;
 };
@@ -73,7 +75,7 @@ export type UserCreate = {
 export type UserPublic = {
     email: string;
     is_active?: boolean;
-    is_superuser?: boolean;
+    role?: Role;
     full_name?: (string | null);
     id: string;
     created_at?: (string | null);
@@ -93,7 +95,7 @@ export type UsersPublic = {
 export type UserUpdate = {
     email?: (string | null);
     is_active?: boolean;
-    is_superuser?: boolean;
+    role?: Role;
     full_name?: (string | null);
     password?: (string | null);
 };
@@ -170,6 +172,10 @@ export type LoginRecoverPasswordHtmlContentData = {
 };
 
 export type LoginRecoverPasswordHtmlContentResponse = (string);
+
+export type MetricsGetInsightsResponse = ({
+    [key: string]: (number);
+});
 
 export type PrivateCreateUserData = {
     requestBody: PrivateUserCreate;

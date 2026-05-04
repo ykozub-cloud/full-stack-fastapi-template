@@ -5,6 +5,8 @@ from pydantic import EmailStr
 from sqlalchemy import DateTime
 from sqlmodel import Field, Relationship, SQLModel
 
+from app.core.permissions import Role
+
 
 def get_datetime_utc() -> datetime:
     return datetime.now(timezone.utc)
@@ -14,7 +16,7 @@ def get_datetime_utc() -> datetime:
 class UserBase(SQLModel):
     email: EmailStr = Field(unique=True, index=True, max_length=255)
     is_active: bool = True
-    is_superuser: bool = False
+    role: Role = Field(default=Role.MEMBER, max_length=20)
     full_name: str | None = Field(default=None, max_length=255)
 
 

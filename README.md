@@ -1,4 +1,10 @@
-# Full Stack FastAPI Template
+# Full Stack FastAPI Template — with RBAC
+
+> This fork extends the upstream
+> [`fastapi/full-stack-fastapi-template`](https://github.com/fastapi/full-stack-fastapi-template)
+> with role-based access control (RBAC). See
+> [Role-Based Access Control](#role-based-access-control) below for the
+> permission matrix and authorization design.
 
 <a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3A%22Test+Docker+Compose%22" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test%20Docker%20Compose/badge.svg" alt="Test Docker Compose"></a>
 <a href="https://github.com/fastapi/full-stack-fastapi-template/actions?query=workflow%3A%22Test+Backend%22" target="_blank"><img src="https://github.com/fastapi/full-stack-fastapi-template/workflows/Test%20Backend/badge.svg" alt="Test Backend"></a>
@@ -227,6 +233,127 @@ This includes using Docker Compose, custom local domains, `.env` configurations,
 ## Release Notes
 
 Check the file [release-notes.md](./release-notes.md).
+
+## Role-Based Access Control
+
+This fork replaces the upstream `is_superuser` boolean with three roles —
+`admin`, `manager`, `member` — and a small permission catalogue. Routes
+depend on permissions, not roles, so adding a new role is a one-line
+change in `backend/app/core/permissions.py`.
+
+### Permission matrix
+
+| Surface                              | Permission              | Admin | Manager | Member |
+| ------------------------------------ | ----------------------- | :---: | :-----: | :----: |
+| `GET /api/v1/users/`                 | `users.list`            |   ✅   |    ✅    |   ❌    |
+| `POST /api/v1/users/`                | `users.create`          |   ✅   |    ❌    |   ❌    |
+| `GET /api/v1/users/{id}` (other)     | `users.read.any`        |   ✅   |    ✅    |   ❌    |
+| `PATCH /api/v1/users/{id}`           | `users.update.any`      |   ✅   |    ❌    |   ❌    |
+| `DELETE /api/v1/users/{id}`          | `users.delete.any`      |   ✅   |    ❌    |   ❌    |
+| `GET /api/v1/metrics/insights`       | `metrics.view`          |   ✅   |    ✅    |   ❌    |
+| `GET /api/v1/users/me`               | `profile.read.own`      |   ✅   |    ✅    |   ✅    |
+| `PATCH /api/v1/users/me`             | `profile.update.own`    |   ✅   |    ✅    |   ✅    |
+
+The matrix above is enforced end-to-end by
+`backend/tests/api/routes/test_authz.py`, which runs every cell as a
+parametrized test case.
+
+### Authorization approach
+
+**Single source of truth.** Roles, permissions, and the role→permission
+map all live in `backend/app/core/permissions.py`. Route handlers
+declare what permission they need, never which role can call them.
+Adding a permission means adding one entry to `Permission` and listing
+it under each role in `ROLE_PERMISSIONS`. Adding a role is a one-line
+addition to the same map.
+
+**Routes depend on permissions.** Endpoints are protected by a
+`require_permission(perm)` FastAPI dependency factory in
+`backend/app/api/deps.py`. The dependency reads the JWT-authenticated
+user, checks `has_permission(user.role, perm)`, and returns `403` with
+a structured `authz.denied` log entry on rejection. The detail string
+matches the upstream wording so the existing error-string assertions in
+`test_users.py` stay green.
+
+**Frontend mirrors the backend.** `frontend/src/lib/permissions.tsx`
+hand-mirrors the role→permission map; the `usePermissions()` hook and
+`<Authorized>` component drive sidebar filtering and dialog gating.
+The frontend check is **defence in depth only** — every protected
+route is also enforced by the backend, so a tampered client cannot
+escalate privileges.
+
+### Request flow
+
+```mermaid
+sequenceDiagram
+  participant FE as React (TanStack Router)
+  participant API as FastAPI
+  participant DB as Postgres
+
+  FE->>API: GET /api/v1/users/<br/>Authorization: Bearer <jwt>
+  API->>API: get_current_user(jwt) → User
+  API->>API: require_permission(USERS_LIST)<br/>has_permission(user.role, USERS_LIST)?
+  alt granted
+    API->>DB: SELECT * FROM "user"
+    DB-->>API: rows
+    API-->>FE: 200 UsersPublic
+  else denied
+    API->>API: log "authz.denied"
+    API-->>FE: 403 { detail: "..." }
+    FE->>FE: redirect → /forbidden
+  end
+```
+
+### Seeded users
+
+The `init_db` step provisions one user per role on first boot,
+controlled by environment variables (defaults shown):
+
+```env
+FIRST_SUPERUSER=admin@example.com
+FIRST_SUPERUSER_PASSWORD=changethis
+FIRST_MANAGER=manager@example.com
+FIRST_MANAGER_PASSWORD=changethis
+FIRST_MEMBER=member@example.com
+FIRST_MEMBER_PASSWORD=changethis
+```
+
+The seeding is idempotent — re-running `init_db` against a populated
+database is a no-op.
+
+### Developer UX
+
+Boot the full stack (frontend + backend + Postgres + Mailcatcher):
+
+```bash
+docker compose watch
+```
+
+Apply the database migration that adds the `role` column:
+
+```bash
+docker compose exec backend alembic upgrade head
+```
+
+Run the backend test suite, which includes the new authorization
+matrix in `tests/api/routes/test_authz.py`:
+
+```bash
+docker compose exec backend bash scripts/tests-start.sh
+```
+
+Regenerate the typed frontend client after backend schema changes:
+
+```bash
+cd frontend && bash scripts/generate-client.sh
+```
+
+For more on the design decisions, see:
+
+- [`docs/adr/001-permission-based-rbac.md`](./docs/adr/001-permission-based-rbac.md)
+- [`docs/adr/002-string-column-not-postgres-enum.md`](./docs/adr/002-string-column-not-postgres-enum.md)
+- [`NOTES.md`](./NOTES.md) — implementation trade-offs and follow-ups
+- [`docs/ai-conversations/`](./docs/ai-conversations/) — cleaned transcripts of the AI tool conversations that produced this PR
 
 ## License
 

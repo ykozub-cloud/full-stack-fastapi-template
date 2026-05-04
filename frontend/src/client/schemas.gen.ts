@@ -251,6 +251,12 @@ export const PrivateUserCreateSchema = {
     title: 'PrivateUserCreate'
 } as const;
 
+export const RoleSchema = {
+    type: 'string',
+    enum: ['admin', 'manager', 'member'],
+    title: 'Role'
+} as const;
+
 export const TokenSchema = {
     properties: {
         access_token: {
@@ -301,10 +307,10 @@ export const UserCreateSchema = {
             title: 'Is Active',
             default: true
         },
-        is_superuser: {
-            type: 'boolean',
-            title: 'Is Superuser',
-            default: false
+        role: {
+            '$ref': '#/components/schemas/Role',
+            maxLength: 20,
+            default: 'member'
         },
         full_name: {
             anyOf: [
@@ -343,10 +349,10 @@ export const UserPublicSchema = {
             title: 'Is Active',
             default: true
         },
-        is_superuser: {
-            type: 'boolean',
-            title: 'Is Superuser',
-            default: false
+        role: {
+            '$ref': '#/components/schemas/Role',
+            maxLength: 20,
+            default: 'member'
         },
         full_name: {
             anyOf: [
@@ -435,10 +441,10 @@ export const UserUpdateSchema = {
             title: 'Is Active',
             default: true
         },
-        is_superuser: {
-            type: 'boolean',
-            title: 'Is Superuser',
-            default: false
+        role: {
+            '$ref': '#/components/schemas/Role',
+            maxLength: 20,
+            default: 'member'
         },
         full_name: {
             anyOf: [
